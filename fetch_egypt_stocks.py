@@ -2,11 +2,11 @@
 """Fetch historical data for all Egyptian-listed stocks into a CSV.
 
 Data source: Financial Modeling Prep API.
-Set FMP_API_KEY in environment ("demo" may be rate-limited).
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import os
@@ -17,8 +17,10 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-
 BASE = "https://financialmodelingprep.com"
+DEFAULT_START = "2025-04-01"
+DEFAULT_END = "2026-02-12"
+DEFAULT_OUTPUT = "egyptian_stocks_historical_2025-04-01_to_2026-02-12.csv"
 
 
 @dataclass
@@ -45,9 +47,7 @@ def fetch_egx_symbols(api_key: str) -> list[Stock]:
             symbol = (item.get("symbol") or "").strip()
             if symbol:
                 stocks.append(Stock(symbol=symbol, name=item.get("name") or "", exchange=ex_name))
-    uniq = {}
-    for s in stocks:
-        uniq[s.symbol] = s
+    uniq = {s.symbol: s for s in stocks}
     return [uniq[k] for k in sorted(uniq)]
 
 
@@ -61,12 +61,40 @@ def fetch_historical(symbol: str, start_date: str, end_date: str, api_key: str):
     return data.get("historical") or []
 
 
-def main() -> int:
-    start_date = "2025-04-01"
-    end_date = "2026-02-12"
-    out_csv = "egyptian_stocks_historical_2025-04-01_to_2026-02-12.csv"
+def load_env_file(path: str = ".env") -> None:
+    if not os.path.exists(path):
+        return
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                os.environ.setdefault(key, value)
+    except OSError:
+        pass
 
-    api_key = os.getenv("FMP_API_KEY", "demo")
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Download Egyptian stocks historical data to CSV")
+    parser.add_argument("--start", default=DEFAULT_START, help=f"Start date YYYY-MM-DD (default: {DEFAULT_START})")
+    parser.add_argument("--end", default=DEFAULT_END, help=f"End date YYYY-MM-DD (default: {DEFAULT_END})")
+    parser.add_argument("--output", default=DEFAULT_OUTPUT, help=f"Output CSV path (default: {DEFAULT_OUTPUT})")
+    parser.add_argument("--api-key", default=None, help="FMP API key (overrides FMP_API_KEY env var)")
+    return parser.parse_args()
+
+
+def main() -> int:
+    load_env_file()
+    args = parse_args()
+
+    start_date = args.start
+    end_date = args.end
+    out_csv = args.output
+    api_key = args.api_key or os.getenv("FMP_API_KEY", "demo")
 
     print("Fetching EGX symbol list...")
     try:
@@ -110,11 +138,7 @@ def main() -> int:
 
         print(f"[{idx}/{len(symbols)}] {stock.symbol}: {len(hist)} rows")
         for d in hist:
-            row = {
-                "symbol": stock.symbol,
-                "name": stock.name,
-                "exchange": stock.exchange,
-            }
+            row = {"symbol": stock.symbol, "name": stock.name, "exchange": stock.exchange}
             for key in headers[3:]:
                 row[key] = d.get(key)
             rows.append(row)

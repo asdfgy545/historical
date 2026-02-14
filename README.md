@@ -1,86 +1,57 @@
-# Egyptian Stocks Historical CSV Export (Beginner Friendly)
+# Egyptian Stocks Historical CSV Export (Set up for you)
 
-This project helps you download **historical prices for Egyptian stocks (EGX)** for this period:
+This project downloads **all Egyptian stocks (EGX)** historical data from:
+- **2025-04-01** to **2026-02-12**
 
-- **Start:** `2025-04-01`
-- **End:** `2026-02-12`
-
-It creates this file:
-
+Output CSV:
 - `egyptian_stocks_historical_2025-04-01_to_2026-02-12.csv`
 
----
+## Fastest way (one command)
 
-## 1) What you need
+```bash
+bash setup_and_run.sh
+```
 
-- Python 3.10+ (or any modern Python 3)
-- Internet access
-- (Recommended) a free API key from Financial Modeling Prep
+This script will:
+1. Check Python exists.
+2. Create `.env` if missing.
+3. Ask for your API key once.
+4. Run the exporter.
+5. Show output row count.
 
----
+## Manual way
 
-## 2) Get a free API key (recommended)
+1. Copy env template:
+```bash
+cp .env.example .env
+```
 
-1. Go to: https://site.financialmodelingprep.com/
-2. Create a free account.
-3. Copy your API key.
+2. Edit `.env` and set your key:
+```env
+FMP_API_KEY=your_key_here
+```
 
----
-
-## 3) Run the script
-
-From this folder, run:
-
+3. Run:
 ```bash
 python fetch_egypt_stocks.py
 ```
 
-If you have an API key, run:
+## Optional CLI options
 
 ```bash
-export FMP_API_KEY=your_key_here
-python fetch_egypt_stocks.py
+python fetch_egypt_stocks.py \
+  --start 2025-04-01 \
+  --end 2026-02-12 \
+  --output egyptian_stocks_historical_2025-04-01_to_2026-02-12.csv
 ```
 
-> On Windows PowerShell:
->
-> ```powershell
-> $env:FMP_API_KEY="your_key_here"
-> python fetch_egypt_stocks.py
-> ```
-
----
-
-## 4) Check that it worked
-
-Run:
-
+You can also pass API key directly:
 ```bash
-wc -l egyptian_stocks_historical_2025-04-01_to_2026-02-12.csv
+python fetch_egypt_stocks.py --api-key your_key_here
 ```
 
-- If the number is **more than 1**, you have data rows.
-- If it is **1**, only the header exists (usually network/API issue).
+## Troubleshooting
 
----
-
-## 5) Common problems
-
-### Problem: `Tunnel connection failed: 403 Forbidden`
-This usually means your environment blocks outbound internet.
-
-What to do:
-- Run the script on your local machine/home internet.
-- Or use a network without that proxy restriction.
-
-### Problem: Empty CSV (only header)
-- Make sure your API key is valid.
-- Try again after a minute (rate limit).
-- Run on a network with internet access to the API.
-
----
-
-## Notes
-
-- The script is intentionally simple and uses only Python standard library modules.
-- It always writes a CSV file, even when no data could be downloaded.
+- If you see `Tunnel connection failed: 403 Forbidden`, your network/proxy is blocking outbound internet.
+- Run this on your local machine or another network.
+- If CSV has only 1 line, only header was written (no data rows downloaded).
