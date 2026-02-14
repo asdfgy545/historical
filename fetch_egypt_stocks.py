@@ -74,6 +74,7 @@ def main() -> int:
     except urllib.error.URLError as e:
         symbols = []
         print(f"Network error while fetching symbols: {e}", file=sys.stderr)
+        print("Tip: run this script on a network with direct internet access and set FMP_API_KEY.", file=sys.stderr)
     if not symbols:
         print("No Egyptian symbols found from API response.", file=sys.stderr)
 
@@ -125,6 +126,8 @@ def main() -> int:
         writer.writerows(rows)
 
     print(f"Wrote {len(rows)} rows to {out_csv}")
+    if len(rows) == 0:
+        print("No rows were downloaded. If you are a beginner: check internet access, then set FMP_API_KEY and run again.")
     return 0
 
 
